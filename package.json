@@ -1,0 +1,19 @@
+{
+  "name": "kunfayakun-music",
+  "version": "1.0.0",
+  "description": "Self-hosted music streaming server (cmus-inspired, gruvbox UI)",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "express": "^5.1.0",
+    "music-metadata": "^11.0.0"
+  }
+}

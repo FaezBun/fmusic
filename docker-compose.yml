@@ -1,0 +1,21 @@
+name: kunfayakun-music
+
+services:
+  music:
+    build: .
+    image: kunfayakun-music
+    container_name: kmusic
+    restart: unless-stopped
+    ports:
+      - "3210:3210"
+    volumes:
+      # muzik read-only — sistem ni cuma boleh dengar, tak boleh ubah fail
+      - /DATA/Media/kunfayakun/Music:/music:ro
+      - ./data:/data
+    environment:
+      TZ: Asia/Kuala_Lumpur
+      MUSIC_DIR: /music
+      DATA_DIR: /data
+      PORT: "3210"
+      AUTH_USER: ${AUTH_USER:-admin}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-}

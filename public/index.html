@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6D778F">
+  <title>fmusic</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="loginView" class="login hidden">
+    <form id="loginForm" class="login-card" autocomplete="on">
+      <div class="login-logo">♫</div>
+      <h1>fmusic</h1>
+      <p class="login-sub">log in to start listening</p>
+      <label>username
+        <input id="loginUser" name="user" autocomplete="username" required>
+      </label>
+      <label>password
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <div id="loginError" class="login-error hidden"></div>
+      <button type="submit" class="btn-primary">log in →</button>
+    </form>
+  </div>
+
+  <!-- APP -->
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">♫ fmusic</div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="albums">Albums</button>
+        <button class="nav-item" data-view="songs">Songs</button>
+        <button class="nav-item" data-view="recent">Recently Added</button>
+        <button class="nav-item" data-view="playlists">Playlists</button>
+      </nav>
+      <div class="side-foot">
+        <div id="libStats" class="lib-stats">—</div>
+        <button id="logoutBtn" class="logout" data-logout>logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- mobile: navbar statik di atas, bahagi 3 -->
+      <nav class="topnav">
+        <button class="nav-item active" data-view="albums">Albums</button>
+        <button class="nav-item" data-view="songs">Songs</button>
+        <button class="nav-item" data-view="recent">Recently Added</button>
+        <button class="nav-item" data-view="playlists">Playlists</button>
+      </nav>
+      <header class="topbar">
+        <input id="search" class="search" type="search" placeholder="search songs, artists, albums…   ( / )" autocomplete="off">
+        <button class="logout topbar-logout" data-logout>logout</button>
+      </header>
+      <section id="view" class="view"></section>
+    </main>
+
+    <!-- ===== PLAYER BAR (bottom) ===== -->
+    <footer class="player" id="playerBar">
+      <div class="pl-mini-progress"><i id="mProgBar"></i></div>
+
+      <!-- album art + track name (beside the controls) -->
+      <div class="pl-now" id="plNow">
+        <div class="pl-art">
+          <img id="plArt" alt="">
+          <div id="plArtPh" class="pl-art-ph">♫</div>
+        </div>
+        <div class="pl-meta">
+          <div id="plTitle" class="pl-title">—</div>
+          <div id="plArtist" class="pl-artist">choose a song to start</div>
+        </div>
+      </div>
+
+      <!-- main controls -->
+      <div class="pl-center">
+        <div class="pl-btns">
+          <button class="ctl subtle" data-act="shuffle" title="Shuffle all" aria-label="Shuffle">
+            <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          </button>
+          <button class="ctl" data-act="prev" title="Previous track (Shift+S / Alt+S)" aria-label="Previous">
+            <svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
+          </button>
+          <button class="ctl" data-act="rew" title="Rewind 5s (n)" aria-label="Rewind">
+            <svg viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
+          </button>
+          <button class="ctl play js-play" data-act="play" title="Play / pause (space)" aria-label="Play/Pause">
+            <svg class="ico-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4z"/></svg>
+            <svg class="ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+          </button>
+          <button class="ctl" data-act="fwd" title="Forward 5s (m)" aria-label="Forward">
+            <svg viewBox="0 0 24 24"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg>
+          </button>
+          <button class="ctl" data-act="next" title="Next track (Shift+D / Alt+D)" aria-label="Next">
+            <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+          </button>
+          <button class="ctl subtle" data-act="repeat" title="Repeat: off → all → one" aria-label="Repeat">
+            <svg class="ico-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+            <svg class="ico-repeat-one" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="bold" stroke="none" fill="currentColor">1</text></svg>
+          </button>
+        </div>
+        <div class="pl-seek">
+          <span class="t tCur">0:00</span>
+          <input class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+          <span class="t tDur">0:00</span>
+        </div>
+      </div>
+
+      <!-- volume -->
+      <div class="pl-vol">
+        <button class="ctl subtle js-mute" data-act="mute" title="Mute" aria-label="Mute">
+          <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM16 9a5 5 0 010 6M19 6a9 9 0 010 12"/></svg>
+        </button>
+        <input class="js-vol" type="range" min="0" max="100" value="80" aria-label="Volume">
+      </div>
+
+      <!-- compact controls (mobile only) -->
+      <div class="pl-mini-btns">
+        <button class="ctl" data-act="rew" title="Rewind 5s" aria-label="Rewind">
+          <svg viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
+        </button>
+        <button class="ctl play js-play" data-act="play" aria-label="Play/Pause">
+          <svg class="ico-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4z"/></svg>
+          <svg class="ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+        </button>
+        <button class="ctl" data-act="fwd" title="Forward 5s" aria-label="Forward">
+          <svg viewBox="0 0 24 24"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg>
+        </button>
+        <button class="ctl" data-act="next" title="Next track" aria-label="Next">
+          <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- floating round button (mobile) — tap to open the full player -->
+    <button id="fab" class="fab hidden" title="Open player" aria-label="Open player">
+      <img id="fabArt" alt="">
+      <span id="fabPh">♫</span>
+    </button>
+  </div>
+
+  <!-- ===== NOW PLAYING (mobile / fullscreen) ===== -->
+  <div id="npView" class="np hidden">
+    <div class="np-head">
+      <button class="ctl" id="npClose" title="Close" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="np-head-title">NOW PLAYING</div>
+      <div class="np-head-spacer"></div>
+    </div>
+
+    <div class="np-art">
+      <img id="npArt" alt="">
+      <div id="npArtPh" class="np-art-ph">♫</div>
+    </div>
+
+    <div class="np-info">
+      <div id="npTitle" class="np-title">—</div>
+      <div id="npArtist" class="np-artist"></div>
+    </div>
+
+    <div class="pl-seek np-seek">
+      <span class="t tCur">0:00</span>
+      <input class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+      <span class="t tDur">0:00</span>
+    </div>
+
+    <div class="np-btns">
+      <button class="ctl subtle" data-act="shuffle" title="Shuffle all" aria-label="Shuffle">
+        <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      </button>
+      <button class="ctl" data-act="prev" title="Previous track" aria-label="Previous">
+        <svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
+      </button>
+      <button class="ctl" data-act="rew" title="Rewind 5s" aria-label="Rewind">
+        <svg viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
+      </button>
+      <button class="ctl play big js-play" data-act="play" aria-label="Play/Pause">
+        <svg class="ico-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4z"/></svg>
+        <svg class="ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button class="ctl" data-act="fwd" title="Forward 5s" aria-label="Forward">
+        <svg viewBox="0 0 24 24"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg>
+      </button>
+      <button class="ctl" data-act="next" title="Next track" aria-label="Next">
+        <svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+      </button>
+      <button class="ctl subtle" data-act="repeat" title="Repeat" aria-label="Repeat">
+        <svg class="ico-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+        <svg class="ico-repeat-one" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="bold" stroke="none" fill="currentColor">1</text></svg>
+      </button>
+    </div>
+
+    <div class="np-vol">
+      <button class="ctl subtle js-mute" data-act="mute" aria-label="Mute">
+        <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM16 9a5 5 0 010 6M19 6a9 9 0 010 12"/></svg>
+      </button>
+      <input class="js-vol" type="range" min="0" max="100" value="80" aria-label="Volume">
+    </div>
+  </div>
+
+  <!-- modal: create playlist / add to playlist -->
+  <div id="plModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-title" id="plModalTitle">Create playlist</div>
+      <input id="plModalInput" class="modal-input" placeholder="Playlist name" autocomplete="off">
+      <div id="plModalList" class="modal-list"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="plModalCancel">Cancel</button>
+        <button class="btn-primary" id="plModalOk">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
