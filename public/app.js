@@ -824,19 +824,28 @@ player.audio.addEventListener('timeupdate', () => {
   $$('.seek').forEach((el) => { el.value = Math.round(pct * 10); });
   const bar = $('#mProgBar');
   if (bar) bar.style.width = pct + '%';
+  if (Math.floor(a.currentTime) !== lastPosSec) {
+    lastPosSec = Math.floor(a.currentTime);
+    updateMediaPosition();
+  }
 });
 player.audio.addEventListener('loadedmetadata', () => {
   $$('.tDur').forEach((el) => { el.textContent = fmtTime(player.audio.duration); });
 });
 player.audio.addEventListener('play', () => {
   document.body.classList.add('is-playing');
+  setMediaPlaybackState('playing');
   volumeControl.resume();
 });
 player.audio.addEventListener('pause', () => {
   document.body.classList.remove('is-playing');
+  setMediaPlaybackState('paused');
   saveState();
 });
-player.audio.addEventListener('ended', () => nextTrack(true));
+player.audio.addEventListener('ended', () => {
+  setMediaPlaybackState('paused');
+  nextTrack(true);
+});
 player.audio.addEventListener('error', () => {
   if (current()) {
     toast('Failed to play — skipping');
@@ -909,6 +918,8 @@ function toggleRepeat() {
   );
   saveState();
 }
+
+let lastPosSec = -1;
 
 // seek slider (bottom bar + now-playing controlled in sync)
 $$('.seek').forEach((el) => {
@@ -991,10 +1002,56 @@ $$('.nav-item').forEach((btn) => {
   });
 });
 
-// ---------- media session (notification / lockscreen) ----------
+// ---------- media session (notification / lockscreen + MPRIS global keys) ----------
+function setupMediaSessionHandlers() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.setActionHandler('play', () => player.audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => player.audio.pause());
+    navigator.mediaSession.setActionHandler('stop', () => player.audio.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
+    navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack(false));
+    navigator.mediaSession.setActionHandler('seekbackward', () => {
+      player.audio.currentTime = Math.max(0, player.audio.currentTime - 5);
+    });
+    navigator.mediaSession.setActionHandler('seekforward', () => {
+      player.audio.currentTime = Math.min(player.audio.duration || 0, player.audio.currentTime + 5);
+    });
+    navigator.mediaSession.setActionHandler('seekto', (details) => {
+      if (typeof details.seekTime === 'number' && Number.isFinite(player.audio.duration)) {
+        player.audio.currentTime = Math.min(details.seekTime, player.audio.duration);
+      }
+    });
+  } catch {}
+}
+
+function setMediaPlaybackState(stateStr) {
+  try {
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = stateStr;
+  } catch {}
+}
+
+function updateMediaPosition() {
+  try {
+    const a = player.audio;
+    if (
+      'mediaSession' in navigator &&
+      typeof navigator.mediaSession.setPositionState === 'function' &&
+      a.duration && Number.isFinite(a.duration) && a.duration > 0
+    ) {
+      navigator.mediaSession.setPositionState({
+        duration: a.duration,
+        position: Math.min(Math.max(0, a.currentTime), a.duration),
+        playbackRate: a.playbackRate || 1,
+      });
+    }
+  } catch {}
+}
+
 async function updateMediaSession() {
   const t = current();
   if (!('mediaSession' in navigator) || !t) return;
+  setupMediaSessionHandlers();
   let artwork = [];
   if (t.hasArt) {
     try {
@@ -1011,16 +1068,8 @@ async function updateMediaSession() {
       album: t.album,
       artwork,
     });
-    navigator.mediaSession.setActionHandler('play', () => player.audio.play());
-    navigator.mediaSession.setActionHandler('pause', () => player.audio.pause());
-    navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
-    navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack(false));
-    navigator.mediaSession.setActionHandler('seekbackward', () => {
-      player.audio.currentTime = Math.max(0, player.audio.currentTime - 5);
-    });
-    navigator.mediaSession.setActionHandler('seekforward', () => {
-      player.audio.currentTime = Math.min(player.audio.duration || 0, player.audio.currentTime + 5);
-    });
+    setMediaPlaybackState(player.audio.paused ? 'paused' : 'playing');
+    updateMediaPosition();
   } catch {}
 }
 
@@ -1093,6 +1142,7 @@ async function restoreState() {
       }
     }, { once: true });
     updateNowPlaying();
+    updateMediaSession();
     highlightCurrentRow();
   }
 }
@@ -1134,6 +1184,7 @@ document.addEventListener('pointerdown', () => volumeControl.resume(), { capture
 // ---------- boot ----------
 async function boot() {
   showApp();
+  setupMediaSessionHandlers(); // daftar MPRIS awal — global keys terus fungsi
   await refreshLibrary();
   await restoreState();
   updateNowPlaying(); // FAB + player bar terus kelihatan, belum main lagu pun
