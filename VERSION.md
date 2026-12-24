@@ -1,5 +1,19 @@
 # fmusic Version History
 
+## Update 1.0.1
+
+24/12/2026
+
+### Changes
+
+- GNOME global media keys now control fmusic: the player registers as a full
+  MPRIS player on the session bus — playback state (`playing`/`paused`),
+  position state, and every action handler (play, pause, stop, previous, next,
+  seek ±5s, seekto) registered as soon as the tab opens. `Alt+Shift+D` and
+  `Alt+Shift+S` work whether fmusic is focused or sitting in the background.
+- Media Session: the lockscreen/media widget can now scrub through a track
+  (seekto + position state) in addition to play/pause/next/previous.
+
 ## Update 1.0.0
 
 19/12/2026
